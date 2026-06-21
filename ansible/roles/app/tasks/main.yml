@@ -1,0 +1,75 @@
+---
+- name: Créer les répertoires de déploiement
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0750"
+  loop:
+    - /opt/taskflow/app
+    - /opt/taskflow/src
+
+- name: Copier le code source du backend
+  synchronize:
+    src: "{{ playbook_dir }}/../TaskFlow_backend/"
+    dest: /opt/taskflow/src/TaskFlow_backend/
+    rsync_opts:
+      - "--exclude=node_modules"
+      - "--exclude=.env"
+
+- name: Copier le code source du frontend
+  synchronize:
+    src: "{{ playbook_dir }}/../TaskFlow_front/"
+    dest: /opt/taskflow/src/TaskFlow_front/
+    rsync_opts:
+      - "--exclude=node_modules"
+      - "--exclude=.next"
+      - "--exclude=.env.local"
+
+- name: Construire l'image Docker du backend
+  community.docker.docker_image:
+    name: taskflow-backend
+    tag: latest
+    build:
+      path: /opt/taskflow/src/TaskFlow_backend
+    source: build
+    force_source: true
+
+- name: Construire l'image Docker du frontend
+  community.docker.docker_image:
+    name: taskflow-frontend
+    tag: latest
+    build:
+      path: /opt/taskflow/src/TaskFlow_front
+      args:
+        NEXT_PUBLIC_API_URL: "http://{{ vm1_ip | default('192.168.100.10') }}/api"
+    source: build
+    force_source: true
+
+- name: Copier le fichier docker-compose.yml
+  copy:
+    src: docker-compose.yml
+    dest: /opt/taskflow/app/docker-compose.yml
+    owner: ubuntu
+    group: ubuntu
+    mode: "0640"
+
+- name: Créer le fichier .env de l'application
+  copy:
+    content: |
+      PORT=5000
+      NODE_ENV=production
+      DATABASE_URL=postgresql://{{ postgres_user | default('taskflow') }}:{{ postgres_password }}@{{ vm3_ip | default('192.168.100.30') }}:5432/{{ postgres_db | default('taskflow') }}
+      JWT_SECRET={{ jwt_secret }}
+      JWT_EXPIRES_IN=7d
+      CORS_ORIGIN=http://{{ vm1_ip | default('192.168.100.10') }}
+    dest: /opt/taskflow/app/.env
+    owner: ubuntu
+    group: ubuntu
+    mode: "0600"
+
+- name: Démarrer l'application avec Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: /opt/taskflow/app
+    state: present

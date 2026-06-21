@@ -1,0 +1,53 @@
+---
+- name: Installer Nginx
+  apt:
+    name: nginx
+    state: present
+    update_cache: true
+
+- name: Créer le répertoire SSL
+  file:
+    path: /etc/nginx/ssl
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Générer le certificat auto-signé
+  command: >
+    openssl req -x509 -nodes -days 3650
+    -newkey rsa:2048
+    -keyout /etc/nginx/ssl/taskflow.key
+    -out    /etc/nginx/ssl/taskflow.crt
+    -subj "/C=FR/ST=IDF/L=Paris/O=TaskFlow/CN=taskflow.local"
+  args:
+    creates: /etc/nginx/ssl/taskflow.crt
+
+- name: Déployer la configuration Nginx
+  template:
+    src: taskflow.conf.j2
+    dest: /etc/nginx/sites-available/taskflow
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Activer le site TaskFlow
+  file:
+    src: /etc/nginx/sites-available/taskflow
+    dest: /etc/nginx/sites-enabled/taskflow
+    state: link
+
+- name: Désactiver le site par défaut Nginx
+  file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+- name: Vérifier la configuration Nginx
+  command: nginx -t
+  changed_when: false
+
+- name: Activer et démarrer Nginx
+  systemd:
+    name: nginx
+    state: restarted
+    enabled: true

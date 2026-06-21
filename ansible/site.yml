@@ -1,0 +1,24 @@
+---
+- name: Installation de Docker sur toutes les VM
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: Déploiement PostgreSQL sur VM3
+  hosts: database
+  become: true
+  roles:
+    - database
+
+- name: Déploiement de l'application TaskFlow sur VM2
+  hosts: app
+  become: true
+  roles:
+    - app
+
+- name: Configuration du reverse proxy Nginx sur VM1
+  hosts: proxy
+  become: true
+  roles:
+    - proxy

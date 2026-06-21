@@ -1,0 +1,16 @@
+# cloud-init NoCloud network-config (netplan v2)
+# Généré par scripts/prepare.ps1 — NE PAS éditer directement.
+#
+# Sur l'OVA Ubuntu 22.04 + VirtualBox (2 NIC e1000), l'ordre PCI fait que :
+#   enp0s17 = NIC1 (NAT)       → DHCP (accès internet)   [MAC vérifiée]
+#   enp0s8  = NIC2 (Host-Only) → IP statique sur le réseau privé
+# (mapping confirmé en corrélant macaddress2 de VBoxManage avec le journal kernel)
+version: 2
+ethernets:
+  enp0s17:
+    dhcp4: true
+    optional: true
+  enp0s8:
+    dhcp4: false
+    addresses:
+      - __IP__/__PREFIX__

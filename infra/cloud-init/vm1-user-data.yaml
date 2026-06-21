@@ -1,0 +1,29 @@
+#cloud-config
+# VM1 – Reverse Proxy (192.168.100.10)
+# Ce fichier est généré par scripts/prepare.ps1 avec les vraies valeurs.
+# NE PAS éditer directement : éditer prepare.ps1.
+
+hostname: taskflow-vm1-proxy
+manage_etc_hosts: true
+
+users:
+  - name: __VM_USER__
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    lock_passwd: true
+    ssh_authorized_keys:
+      - __SSH_PUBLIC_KEY__
+
+# Réseau : géré par le fichier network-config du seed ISO (canal NoCloud),
+# pas par ce user-data (cloud-init n'applique pas le bloc `network:` ici).
+
+package_update: true
+packages:
+  - curl
+  - ca-certificates
+  - gnupg
+
+runcmd:
+  - systemctl enable ssh
+  - systemctl start ssh
+  - echo "VM1 cloud-init done" > /tmp/cloud-init-done

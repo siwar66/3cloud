@@ -1,0 +1,15 @@
+# Image OVA (volumineuse, téléchargée localement)
+infra/ubuntu-22.04.ova
+
+# Artefacts générés / spécifiques à la machine — ne pas committer
+# (regénérés par scripts/prepare.ps1 et terraform apply)
+infra/cloud-init/seeds/
+infra/.terraform/
+*.tfstate
+*.tfstate.backup
+
+# Intermédiaires LaTeX (les .pdf et .tex/.md sont conservés)
+docs/*.aux
+docs/*.log
+docs/*.out
+docs/*.toc

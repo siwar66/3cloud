@@ -1,0 +1,9 @@
+---
+vm1_ip: "192.168.100.10"
+vm2_ip: "192.168.100.20"
+vm3_ip: "192.168.100.30"
+
+postgres_user: taskflow
+postgres_db:   taskflow
+# postgres_password et jwt_secret à passer en ligne de commande :
+# ansible-playbook site.yml -e "postgres_password=XXX jwt_secret=YYY"

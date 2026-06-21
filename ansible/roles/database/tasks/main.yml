@@ -1,0 +1,41 @@
+---
+- name: Créer le répertoire de déploiement
+  file:
+    path: /opt/taskflow/db
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0750"
+
+- name: Copier le fichier docker-compose.yml
+  copy:
+    src: docker-compose.yml
+    dest: /opt/taskflow/db/docker-compose.yml
+    owner: ubuntu
+    group: ubuntu
+    mode: "0640"
+
+- name: Créer le fichier .env
+  copy:
+    content: |
+      POSTGRES_USER={{ postgres_user | default('taskflow') }}
+      POSTGRES_PASSWORD={{ postgres_password }}
+      POSTGRES_DB={{ postgres_db | default('taskflow') }}
+    dest: /opt/taskflow/db/.env
+    owner: ubuntu
+    group: ubuntu
+    mode: "0600"
+
+- name: Démarrer PostgreSQL avec Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: /opt/taskflow/db
+    state: present
+    pull: always
+
+- name: Attendre que PostgreSQL soit prêt
+  community.docker.docker_container_info:
+    name: taskflow_db
+  register: db_info
+  until: db_info.container.State.Health.Status == "healthy"
+  retries: 15
+  delay: 10
